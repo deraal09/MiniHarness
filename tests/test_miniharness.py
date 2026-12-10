@@ -160,6 +160,20 @@ class AgentTests(Base):
         a.fit()
         self.assertLessEqual(a.est(), a.budget())
 
+    def test_bad_tool_arguments_name_the_parameters(self):
+        """A wrong argument name must come back with the tool's own parameter list,
+        so a small model can correct itself instead of repeating the same call."""
+        a = self.make_agent(1536, summarize=False)
+        (self.root / "a.txt").write_text("hello\n")
+        out = a.execute({"name": "edit_file",
+                         "args": {"path": "a.txt", "old_string": "hello", "new_string": "bye"}})
+        self.assertIn("ERROR: bad arguments for edit_file", out)
+        self.assertIn("old_string", out)
+        self.assertIn("takes: path, old, new", out)
+        self.assertEqual((self.root / "a.txt").read_text(), "hello\n")   # untouched
+        out = a.execute({"name": "edit_file", "args": {"path": "a.txt", "old": "hello", "new": "bye"}})
+        self.assertTrue(out.startswith("OK"))
+
     def test_text_call_parsing(self):
         calls = mh.parse_text_calls('ok\nTOOL: {"name": "read_file", "arguments": {"path": "a"}}')
         self.assertEqual(calls[0]["name"], "read_file")
