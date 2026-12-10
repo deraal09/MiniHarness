@@ -10,6 +10,7 @@ import codecs
 import configparser
 import difflib
 import ipaddress
+import inspect
 import json
 import os
 import platform
@@ -1327,7 +1328,11 @@ class Agent:
         try:
             out = fn(**c["args"])
         except TypeError as e:
-            return "ERROR: bad arguments: %s" % e
+            # Small models often guess argument names from another tool dialect
+            # (old_string/new_string instead of old/new) and then repeat the same call.
+            # Naming the parameters in the error is what lets them correct themselves.
+            return "ERROR: bad arguments for %s: %s. %s takes: %s" % (
+                c["name"], e, c["name"], ", ".join(inspect.signature(fn).parameters))
         except ToolError as e:
             return "ERROR: %s" % e
         except OSError as e:
